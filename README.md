@@ -4,112 +4,77 @@ Code for **Not All Encoder Layers Are Essential: Shallow-Feature Fusion for Infr
 
 [Paper](https://doi.org/10.1109/TGRS.2026.3702817)
 
+## Scope
 
-## Environment and Installation
-- **Python:** 3.8.20
-- **PyTorch:** 2.0.0
-- **torchvision:** 0.15.0
-- **CUDA (PyTorch build):** 11.7
+Only `model/TADNet/` is refactored to match the paper's module names.
+`net.py`, `dataset.py`, `loss.py`, `metrics.py`, `evaluate.py`,
+`CalculateFPS.py` and `requirements.txt` are unchanged copies of the original files.
+The only authorized change in `utils.py` is removing the unused SCTransNet warmup
+scheduler import; TADNet uses the original CosineAnnealingLR branch.
+`train.py` is a byte-identical copy of the original `train_TADNet.py`.
+The original `model/__init__.py` is also preserved.
 
-Install PyTorch and torchvision matching your CUDA environment, then install the dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-Run the commands below from the repository root.
-
-## NPU-SIRST Dataset
-
-We construct **NPU-SIRST**, a single-frame infrared small-target detection dataset containing 1,236 real-world images with pixel-level annotations.
-
-NPU-SIRST Dataset Download link: [One Drive](https://1drv.ms/u/c/ee25ad2edc9ebf81/IQD8SujL4ep0Sbryy_2NiJhmAdIz-rPSFu5dt395ez8p1lM?e=LShIrk)
-
-| Item | Description |
-| --- | --- |
-| Images | 1,236 |
-| Resolution | 512 × 512 |
-| Training samples | 988 |
-| Test samples | 248 |
-
-
-### Directory Structure
+To use this model in an existing project copy, extract
+`TADNet_model_only.zip` at that project's root. It contains only:
 
 ```text
-datasets/
-└── NPU-SIRST/
-    ├── images/
-    │   ├── NPU_0.png
-    │   ├── NPU_1.png
-    │   └── ...
-    ├── masks/
-    │   ├── NPU_0.png
-    │   ├── NPU_1.png
-    │   └── ...
-    └── img_idx/
-        ├── train_NPU-SIRST.txt
-        └── test_NPU-SIRST.txt
+model/TADNet/
+├── __init__.py
+├── encoder.py
+└── model_TADNet.py
 ```
 
-## Training
+The original import and constructor still work:
+
+```python
+from model.TADNet.model_TADNet import TADNet
+model = TADNet(mode='train')
+```
+
+The original `Net(model_name='TADNet', mode='train')` wrapper calls this model
+without changes. Module names inside the model use SFEE, MSPP, FAB, FEM and CFM.
+TAB/WEB keep their original computation boundaries and parameter sharing.
+NUDT-SIRST's three coordinated switches and explanatory comments are retained;
+set the model's `nudt_mode=True` when selecting that configuration.
+
+## Training and evaluation
+
+Use your original project environment and parameter-setting workflow.
+For the unchanged default training configuration:
+
 ```bash
-python train.py
+python train.py --gpu_id 0
 ```
 
-### Low-resolution mode
+The original default dataset is IRSTD-1K. Dataset selection, patch size, batch size,
+learning rate, seed, data loading, deep supervision, checkpoint loading and TXT
+logs follow the original entry. No JSON logging or new training helper is inserted.
+`evaluate.py` retains its original behavior of evaluating saved prediction masks.
 
-TADNet uses the following low-resolution configurations for the four datasets:
+Use the same installed dependencies as the original project. No SCTransNet warmup
+module is required by the active TADNet training path.
 
-| Dataset name | Training input | `low_resolution_mode` |
-| --- | --- | --- |
-| `NUDT-SIRST` | 256 × 256 | `True` |
-| `NUAA-SIRST` | 256 × 256 | `True` |
-| `NPU-SIRST` | 512 × 512 | `False` |
-| `IRSTD-1K` | 512 × 512 | `False` |
+## NPU-SIRST
 
-### Where the mode is selected
+**Download URL: xxx** (to be supplied by the author; no extraction code).
 
-In `train.py`, the model is created inside `Trainer.__init__()` with the current
-dataset name:
-
-```python
-self.net = Net(
-    model_name=opt.model_name,
-    mode='train',
-    dataset_name=opt.dataset_name
-).cuda()
-```
-
-`net.py` receives `dataset_name` and automatically determines the mode:
-
-```python
-low_resolution_mode = dataset_name in ('NUDT-SIRST', 'NUAA-SIRST')
-```
-
-This value is passed to `TADNet` as `low_resolution_mode`. Selecting NUDT-SIRST
-or NUAA-SIRST enables the mode; selecting NPU-SIRST or IRSTD-1K disables it.
-
-## Checkpoints and Logs
-
-Training follows the original checkpoint and logging procedure:
+The dataset contains 1,236 paired 512 × 512 infrared images and binary masks,
+with 988 training samples and 248 test samples. Keep the provided splits.
 
 ```text
-log/
-├── NPU-SIRST_TADNet_<timestamp>.txt
-└── NPU-SIRST/
-    ├── TADNet_<epoch>_<IoU>_<timestamp>.pth
-    └── ...
+datasets/NPU-SIRST/
+├── images/
+├── masks/
+└── img_idx/
+    ├── train_NPU-SIRST.txt
+    └── test_NPU-SIRST.txt
 ```
 
-TXT logs record the training configuration, learning rate, batch size, patch size, loss, evaluation results and best IoU.
-
-## Acknowledgement
-We thank [XinyiYing](https://github.com/XinyiYing/BasicIRSTD) for providing the base repository.
+Masks use 0 for background and 255 for targets. The separately hosted dataset
+archive is `NPU-SIRST.zip`.
 
 ## Citation
 
-If you use TADNet or NPU-SIRST, please cite:
-
-*Not All Encoder Layers Are Essential: Shallow-Feature Fusion for Infrared Small-Target Detection*. IEEE Transactions on Geoscience and Remote Sensing, 2026.
-
+*Not All Encoder Layers Are Essential: Shallow-Feature Fusion for Infrared
+Small-Target Detection*. IEEE Transactions on Geoscience and Remote Sensing, 2026.
 DOI: [10.1109/TGRS.2026.3702817](https://doi.org/10.1109/TGRS.2026.3702817).
