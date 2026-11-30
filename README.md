@@ -23,7 +23,7 @@ Run the commands below from the repository root.
 
 We construct **NPU-SIRST**, a single-frame infrared small-target detection dataset containing 1,236 real-world images with pixel-level annotations.
 
-NPU-SIRST Dataset Download link: [One Drive](https://1drv.ms/u/c/ee25ad2edc9ebf81/IQD8SujL4ep0Sbryy_2NiJhmAdIz-rPSFu5dt395ez8p1lM?e=LShIrk)
+NPU-SIRST Dataset Download link: [oneDrive](https://1drv.ms/u/c/ee25ad2edc9ebf81/IQD8SujL4ep0Sbryy_2NiJhmAdIz-rPSFu5dt395ez8p1lM?e=LShIrk)
 
 | Item | Description |
 | --- | --- |
